@@ -72,7 +72,7 @@ if(bridge?.toolOutput)render(bridge.toolOutput);
 </script></body></html>`;
 
 function createServer(userDb: SupabaseClient | null) {
-  const server = new McpServer({ name: "vectra-apps", version: "0.2.0" });
+  const server = new McpServer({ name: "vectra-apps", version: "0.3.0" });
   registerAppResource(server, "vectra-workspace", "ui://vectra/workspace.html", {}, async () => ({
     contents: [{ uri: "ui://vectra/workspace.html", mimeType: RESOURCE_MIME_TYPE, text: widgetHtml }]
   }));
@@ -174,7 +174,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   }
   let userDb: SupabaseClient | null = null;
   const authHeader = req.headers.authorization || "";
-  const bearer = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const bearer = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
   if (bearer && process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) {
     const candidate = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${bearer}` } },
