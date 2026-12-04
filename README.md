@@ -68,6 +68,10 @@ Security claims require implementation and verification. The current database ha
 Build deliberately. Verify every consequential result. Never claim an action succeeded until it has been confirmed.
 
 
+## Sign in with ChatGPT (SIWC)
+
+The secure SIWC architecture and implementation requirements are documented in [docs/SIWC-INTEGRATION.md](docs/SIWC-INTEGRATION.md). The current hosted PWA does not store or proxy SIWC credentials. SIWC requires a user-controlled local runtime with OS-backed credential encryption; a browser-only OAuth shortcut is intentionally excluded.
+
 ## Browser Operator — implementation contract
 
 Browser Operator is a tenth named capability and a shared execution tool available to the other nine. It is not permission to control every browser or reuse a user's cookies invisibly.
