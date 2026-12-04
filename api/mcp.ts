@@ -117,14 +117,25 @@ function createServer(userDb: SupabaseClient | null) {
 
   registerAppTool(server, "vectra_list_browser_pages", {
     title: "List my shared browser pages",
-    _meta: { ui: { resourceUri: "ui://vectra/workspace.html" } },
+    _meta: {
+      ui: { resourceUri: "ui://vectra/workspace.html" },
+      securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile", "offline_access"] }]
+    },
     description: "Lists recent pages explicitly shared from this user's paired browser. Requires this user's Supabase access token as the MCP HTTP Bearer token. Results are restricted by Supabase Row Level Security to the authenticated user.",
     inputSchema: {
       limit: z.number().int().min(1).max(25).default(10),
       query: z.string().max(200).optional()
     }
   }, async ({ limit, query }) => {
-    if (!userDb) return { content: [{ type: "text", text: "Authentication required. Connect this MCP client using your own Vectra account access token; no page data was read." }] };
+    if (!userDb) return {
+      isError: true,
+      _meta: {
+        "mcp/www_authenticate": [
+          'Bearer resource_metadata="https://vectra-apps.vercel.app/api/.well-known/oauth-protected-resource"'
+        ]
+      },
+      content: [{ type: "text", text: "Connect your Vectra account to access your privately shared browser pages. No page data was accessed." }]
+    };
     let request = userDb.from("browser_page_snapshots")
       .select("id,title,url,description,selected_text,page_text,captured_at")
       .order("captured_at", { ascending: false })
@@ -146,11 +157,22 @@ function createServer(userDb: SupabaseClient | null) {
 
   registerAppTool(server, "vectra_get_browser_page", {
     title: "Read one of my shared browser pages",
-    _meta: { ui: { resourceUri: "ui://vectra/workspace.html" } },
+    _meta: {
+      ui: { resourceUri: "ui://vectra/workspace.html" },
+      securitySchemes: [{ type: "oauth2", scopes: ["openid", "email", "profile", "offline_access"] }]
+    },
     description: "Retrieves the full text of one page explicitly shared by this user. Requires this user's Supabase access token as the MCP HTTP Bearer token. Supabase Row Level Security enforces ownership; page IDs from other users are not accessible.",
     inputSchema: { page_id: z.string().uuid() }
   }, async ({ page_id }) => {
-    if (!userDb) return { content: [{ type: "text", text: "Authentication required. Connect this MCP client using your own Vectra account access token; no page data was read." }] };
+    if (!userDb) return {
+      isError: true,
+      _meta: {
+        "mcp/www_authenticate": [
+          'Bearer resource_metadata="https://vectra-apps.vercel.app/api/.well-known/oauth-protected-resource"'
+        ]
+      },
+      content: [{ type: "text", text: "Connect your Vectra account to access your privately shared browser pages. No page data was accessed." }]
+    };
     const { data, error } = await userDb.from("browser_page_snapshots")
       .select("id,title,url,description,selected_text,page_text,captured_at")
       .eq("id", page_id).maybeSingle();
@@ -185,14 +207,8 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     const { data: authData, error: authError } = await candidate.auth.getUser(bearer);
     if (!authError && authData.user) userDb = candidate;
   }
-  if (!userDb) {
-    res.writeHead(401, {
-      "content-type": "application/json",
-      "www-authenticate": 'Bearer resource_metadata="https://vectra-apps.vercel.app/api/.well-known/oauth-protected-resource"'
-    });
-    res.end(JSON.stringify({ error: "Unauthorized", message: "Authenticate with your own Vectra account to access this MCP server." }));
-    return;
-  }
+  // Keep discovery and public tools available without a token. Private browser tools
+  // advertise OAuth and return the MCP auth challenge at tool-call time.
   const server = createServer(userDb);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   try {
