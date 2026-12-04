@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createClient } from "@supabase/supabase-js";
-import { readPublicPage } from "./read-page";
+import { readPublicPage } from "./read-page.js";
 
 type RequestBody = { message?: unknown; language?: unknown; capability?: unknown };
 type ChatMessage = { role: "system"|"user"|"assistant"|"tool"; content?: string|null; tool_calls?: Array<{id:string;type:"function";function:{name:string;arguments:string}}> ; tool_call_id?:string };
