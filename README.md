@@ -2,20 +2,18 @@
 
 **Intelligence for everyone. Results with Vectra.**
 
-Vectra Apps is a unified, bilingual (English/Spanish), ChatGPT-powered working environment centred on Alex — an intelligent assistant designed to help users turn objectives into practical results.
+Vectra Apps is a unified, bilingual (English/Spanish), mobile-first working environment centred on Alex.
 
 ## Core Promise
 
 **Vectra Apps is FREE FOREVER.**
 
-No subscriptions, paid tiers, advertising, sponsored placements, or artificial feature restrictions.
-
-Third-party infrastructure and services may have independent limits or costs. These must be transparent, and no chargeable action may be taken without explicit approval.
+No subscriptions, paid tiers, advertising, sponsored placements, or artificial feature restrictions. Third-party infrastructure and services may have independent limits or costs; these must be transparent, and no chargeable action may be taken without explicit approval.
 
 ## Product Principles
 
 - One unified application and one central assistant: Alex.
-- Android-first, mobile-first and installable as a PWA.
+- Android-first, responsive and installable as a PWA.
 - English and Spanish throughout.
 - Users bring and authorise their own accounts and connectors.
 - Strict separation of user data, credentials and activity.
@@ -38,40 +36,32 @@ Third-party infrastructure and services may have independent limits or costs. Th
 
 Names are provisional.
 
-## Architecture
+## Current V001 Implementation
 
-The intended architecture includes:
+- Public Vercel production deployment is READY: https://vectra-apps.vercel.app
+- Public deployment protection is disabled; the application provides its own account authentication.
+- Supabase Auth client is integrated for email/password sign-up and sign-in.
+- New-user database trigger provisions a profile, preferences, private workspace, owner membership and audit event.
+- Six core tables exist: profiles, workspaces, workspace_members, user_preferences, tasks and audit_events.
+- Row Level Security is enabled on all six tables with owner/member policies.
+- Language preference and primary goal save to the user's account.
+- Task briefs can be saved and retrieved from the authenticated user's workspace.
+- Nine capability areas are represented in the interface.
 
-- Central Alex orchestration layer.
-- Personal Working Environment (PWE).
-- Connector Manager and user-authorised integrations.
-- Shared workflow and task-state engine.
-- Context management and evidence provenance.
-- Resource budgets and usage controls.
-- Security, audit and recovery controls.
+## Not Yet Implemented / Verified
 
-## Security
+- Alex's AI execution/orchestration engine is not connected.
+- External connectors (Gmail, Drive, Dropbox, WhatsApp, etc.) are not connected.
+- Capability-specific execution workflows and result generation are not active.
+- End-to-end sign-up, email confirmation and sign-in need a real user-account test.
+- Cross-account isolation needs a two-account integration test; policy definitions and RLS status have been inspected, but that test has not yet been performed.
+- Vercel build success is verified; it is not a substitute for end-to-end functional or security testing.
 
-Security is a foundation, not a later enhancement.
+## Architecture and Security
 
-The implementation must address authentication, authorisation, tenant isolation, OAuth security, secret management, API protection, file handling, prompt injection, audit logging, backups and incident response.
+The intended architecture includes a central Alex orchestrator, Personal Working Environment (PWE), Connector Manager, shared task-state engine, context management, evidence provenance, resource budgets, audit logging, backups and recovery controls.
 
-Security claims require implementation and verification.
-
-## Current V001 Status
-
-- The bilingual interface and nine capability areas are deployed.
-- The Personal Working Environment currently saves language and priority locally in the current browser only.
-- Local preferences are not account-synchronised, encrypted cloud records, or available on another device.
-- Task submission is a local capture only; Alex's execution engine is not connected.
-- Authentication, isolated multi-user persistence, and authorised connectors are not yet enabled.
-- The Vercel deployment remains protected by team SSO while the product is under construction.
-
-Vectra Apps V001 is under active development.
-
-This repository is the intended authoritative source for application code, technical documentation, tests and release history.
-
-The product specification and build blueprint remain working documents until formally approved.
+Security claims require implementation and verification. The current database has RLS enabled on all six application tables. The Supabase security advisor currently reports no security findings. This is an initial check, not a complete independent security audit.
 
 ## Development Rule
 
