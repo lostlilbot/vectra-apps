@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+// Preferences stay in this browser until secure account sync is implemented.
+function readPreferences(){try{const raw=localStorage.getItem("vectra-pwe-v001");return raw?JSON.parse(raw):null;}catch{return null;}}
+
 type Lang = "en" | "es";
 const areas = [
   ["opportunities","◎","Opportunity Hunter","Cazador de Oportunidades","Opportunities, tenders and buyer demand","Oportunidades, licitaciones y demanda"],
@@ -19,15 +22,18 @@ const words = {
 };
 
 export default function App(){
- const [lang,setLang]=useState<Lang>("en");
+ const [initial]=useState(()=>readPreferences());
+ const [lang,setLang]=useState<Lang>(initial?.lang==="es"?"es":"en");
  const [active,setActive]=useState("home");
  const [setup,setSetup]=useState(false);
- const [goal,setGoal]=useState("");
- const [savedGoal,setSavedGoal]=useState("");
+ const [goal,setGoal]=useState<string>(typeof initial?.goal==="string"?initial.goal:"");
+ const [savedGoal,setSavedGoal]=useState<string>(typeof initial?.goal==="string"?initial.goal:"");
  const [draft,setDraft]=useState("");
  const [notice,setNotice]=useState("");
  const t=words[lang];
  const selected=areas.find(a=>a[0]===active);
+ function persistPreferences(nextLang:Lang,nextGoal:string){try{localStorage.setItem("vectra-pwe-v001",JSON.stringify({lang:nextLang,goal:nextGoal,updatedAt:new Date().toISOString()}));}catch{setNotice(lang==="en"?"This browser could not save preferences.":"Este navegador no pudo guardar las preferencias.");}}
+ function changeLanguage(next:Lang){setLang(next);persistPreferences(next,goal);}
  function createTask(){if(!draft.trim())return;setNotice(lang==="en"?"Task brief captured locally. Alex execution is not connected yet.":"Tarea registrada localmente. La ejecución de Alex aún no está conectada.");setDraft("");}
  return <div className="app-shell">
   <aside className="sidebar">
@@ -39,7 +45,7 @@ export default function App(){
    <div className="sidebar-bottom"><span className="free-dot"/> {t.free}<small>{t.status}</small></div>
   </aside>
   <main className="main">
-   <header className="topbar"><div className="mobile-brand"><span className="brand-mark">V</span><b>VECTRA APPS</b></div><div className="top-actions"><button className="language" onClick={()=>setLang(lang==="en"?"es":"en")}>{lang==="en"?"ES · Español":"EN · English"}</button><button className="avatar" onClick={()=>setSetup(true)}>A</button></div></header>
+   <header className="topbar"><div className="mobile-brand"><span className="brand-mark">V</span><b>VECTRA APPS</b></div><div className="top-actions"><button className="language" onClick={()=>changeLanguage(lang==="en"?"es":"en")}>{lang==="en"?"ES · Español":"EN · English"}</button><button className="avatar" onClick={()=>setSetup(true)}>A</button></div></header>
    {active==="home"?<div className="content">
     <div className="welcome-row"><div><div className="eyebrow">{t.workspace}</div><h1>{t.greeting}</h1><p className="lead">{t.intro}</p></div><div className="status-pill"><span/>{t.ready}</div></div>
     <section className="alex-panel"><div className="alex-heading"><div className="alex-symbol">A</div><div><b>Alex</b><small>{lang==="en"?"Your Vectra intelligence":"Tu inteligencia Vectra"}</small></div></div>
@@ -53,6 +59,6 @@ export default function App(){
     <footer>{t.privacy}<span>VECTRA APPS · V001</span></footer>
    </div>:<div className="content section-view"><button className="back-button" onClick={()=>setActive("home")}>← {t.back}</button><div className="section-hero"><span className="large-cap-icon">{selected?.[1]}</span><div className="eyebrow">{t.area}</div><h1>{lang==="en"?selected?.[2]:selected?.[3]}</h1><p className="lead">{lang==="en"?selected?.[4]:selected?.[5]}</p></div><div className="coming-panel"><div className="status-pill"><span/>{t.status}</div><h2>{t.notReady}</h2><p>{t.notReadyText}</p><button className="primary-button" onClick={()=>setActive("home")}>{t.back}</button></div></div>}
   </main>
-  {setup&&<div className="modal-backdrop" onClick={()=>setSetup(false)}><section className="setup-modal" onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true"><button className="modal-close" onClick={()=>setSetup(false)}>×</button><div className="eyebrow">VECTRA · PWE</div><h2>{t.personalise}</h2><p>{t.personaliseText}</p><label>{t.language}</label><div className="language-choice"><button className={lang==="en"?"chosen":""} onClick={()=>setLang("en")}>English</button><button className={lang==="es"?"chosen":""} onClick={()=>setLang("es")}>Español</button></div><label htmlFor="goal">{t.goal}</label><textarea id="goal" value={goal} onChange={e=>setGoal(e.target.value)} placeholder={t.goalHint} rows={3}/><button className="primary-button full" onClick={()=>{setSavedGoal(goal.trim());setSetup(false);}}>{t.save}</button><button className="skip-button" onClick={()=>setSetup(false)}>{t.skip}</button></section></div>}
+  {setup&&<div className="modal-backdrop" onClick={()=>setSetup(false)}><section className="setup-modal" onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true"><button className="modal-close" onClick={()=>setSetup(false)}>×</button><div className="eyebrow">VECTRA · PWE</div><h2>{t.personalise}</h2><p>{t.personaliseText}</p><label>{t.language}</label><div className="language-choice"><button className={lang==="en"?"chosen":""} onClick={()=>changeLanguage("en")}>English</button><button className={lang==="es"?"chosen":""} onClick={()=>changeLanguage("es")}>Español</button></div><label htmlFor="goal">{t.goal}</label><textarea id="goal" value={goal} onChange={e=>setGoal(e.target.value)} placeholder={t.goalHint} rows={3}/><button className="primary-button full" onClick={()=>{const nextGoal=goal.trim();setSavedGoal(nextGoal);persistPreferences(lang,nextGoal);setSetup(false);}}>{t.save}</button><button className="skip-button" onClick={()=>setSetup(false)}>{t.skip}</button></section></div>}
  </div>;
 }
