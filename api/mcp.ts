@@ -188,7 +188,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   if (!userDb) {
     res.writeHead(401, {
       "content-type": "application/json",
-      "www-authenticate": 'Bearer resource_metadata="https://vectra-apps.vercel.app/.well-known/oauth-protected-resource"'
+      "www-authenticate": 'Bearer resource_metadata="https://vectra-apps.vercel.app/api/.well-known/oauth-protected-resource"'
     });
     res.end(JSON.stringify({ error: "Unauthorized", message: "Authenticate with your own Vectra account to access this MCP server." }));
     return;
