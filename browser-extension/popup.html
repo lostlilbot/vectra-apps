@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vectra Browser Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><div class="mark">V</div><div><strong>VECTRA</strong><small> BROWSER BRIDGE</small></div></header>
+  <main>
+    <p class="eyebrow">USER-CONTROLLED CONNECTION</p>
+    <h1>Current page</h1>
+    <p id="status" class="muted">This extension only reads a page after you open it and press the button.</p>
+    <section id="page" class="page">
+      <strong id="title">No page inspected yet</strong>
+      <a id="url" href="#" target="_blank" rel="noreferrer"></a>
+      <p id="selection"></p>
+    </section>
+    <button id="inspect">Inspect current page</button>
+    <button id="copy" class="secondary" disabled>Copy page brief</button>
+    <a class="open" href="https://vectra-apps.vercel.app" target="_blank" rel="noreferrer">Open Vectra Apps ↗</a>
+    <p class="fine">Read-only preview. No forms are submitted, no buttons are clicked, and no page data is sent automatically.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
