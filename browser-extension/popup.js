@@ -57,6 +57,6 @@ $("share").addEventListener("click", async () => {
     const response = await fetch(EDGE, { method: "POST", headers: { "Content-Type": "application/json", "x-vectra-bridge": bridgeToken }, body: JSON.stringify({ action: "capture", page: pageBrief }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not share page.");
-    $("status").textContent = "Shared with your Vectra workspace. Alex can use this page brief.";
+    $("status").textContent = "Saved to your Vectra workspace. It is not yet connected to Alex automatically.";
   } catch (error) { $("status").textContent = error.message || "Could not share page."; }
 });
