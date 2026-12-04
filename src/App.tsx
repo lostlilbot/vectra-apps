@@ -6,7 +6,7 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db = url && key ? createClient(url, key) : null;
 type Lang = "en" | "es";
-type Task = {id:string;title:string;brief:string;status:string;capability:string;created_at:string;result_summary?:string|null;completed_at?:string|null;plan?:{title:string;steps:string[];note:string}};
+type Task = {id:string;title:string;brief:string;status:string;capability:string;created_at:string;result_summary?:string|null;completed_at?:string|null;plan?:{title:string;steps:string[];note?:string;execution_status?:string;source_count?:number;evidence?:Array<{title:string;url:string;excerpt:string}>}};
 const areas = [
  ["opportunities","◎","Opportunity Hunter","Cazador de Oportunidades","Opportunities, tenders and buyer demand","Oportunidades, licitaciones y demanda"],
  ["mail","✉","Mail Monster","Mail Monster","Correspondence and follow-ups","Correspondencia y seguimiento"],
