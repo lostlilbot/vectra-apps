@@ -13,7 +13,7 @@ No subscriptions, paid tiers, advertising, sponsored placements, or artificial f
 ## Product Principles
 
 - One unified application and one central assistant: Alex.
-- Android-first, responsive and installable as a PWA.
+- Android-first, responsive and installable as a PWA. Public webpage reading is available directly from the mobile interface; desktop Chrome pairing is optional.
 - English and Spanish throughout.
 - Users bring and authorise their own accounts and connectors.
 - Strict separation of user data, credentials and activity.
@@ -32,7 +32,7 @@ No subscriptions, paid tiers, advertising, sponsored placements, or artificial f
 - Word Wizard — writing and proposals.
 - Document Magic — document creation and quality assurance.
 - Radar Room — monitoring and market intelligence.
-- Brain Factory — analysis and strategic planning.\n- Browser Operator — authorised Chrome/browser navigation and page interaction; also available as a shared tool to the other eight specialist capabilities.
+- Brain Factory — analysis and strategic planning.\n- Browser Operator — mobile-first public webpage reading by URL; optional desktop Chrome page sharing remains a separate feature.
 
 Browser Operator is a cross-cutting capability: it can support the other specialist areas rather than functioning as an isolated silo. Browser operations must use a user-authorised session, show what is being done, treat page content as untrusted, and require explicit approval before consequential actions such as sending, publishing, purchasing, deleting or submitting sensitive forms.\n\nNames are provisional.
 
@@ -51,8 +51,8 @@ Browser Operator is a cross-cutting capability: it can support the other special
 ## Not Yet Implemented / Verified
 
 - Alex's AI execution/orchestration engine is not connected.
-- External connectors (Gmail, Drive, Dropbox, WhatsApp, etc.) are not connected.\n- Browser Operator is defined in the MCP capability catalogue and objective planner, but a user-owned Chrome session bridge and actual browser-control transport are not yet implemented.\n- A hosted browser service may be metered or incur independent costs; it must not be silently adopted under the free-forever covenant.\n- A normal Android Chrome tab cannot be controlled by a website/PWA as though it were a desktop Chrome extension. Android browser support needs a separate, explicit and permission-conscious design; opening links and user hand-off are distinct from remote control.
-- First executable workflow (P3 branch): create an evidence brief from pages explicitly shared by the authenticated user. Alex retrieves owner-scoped snapshots, filters by topic, extracts page excerpts with source URLs and capture timestamps, and saves the result and execution status to the user's private workspace. This does not independently verify claims on source pages or perform general internet research.
+- External connectors (Gmail, Drive, Dropbox, WhatsApp, etc.) are not connected.\n- Browser Operator is defined in the MCP capability catalogue and objective planner, but a user-owned Chrome session bridge and actual browser-control transport are not yet implemented.\n- A hosted browser service may be metered or incur independent costs; it must not be silently adopted under the free-forever covenant.\n- A normal Android Chrome tab cannot be controlled by a website/PWA as though it were a desktop Chrome extension. The mobile URL reader is read-only and does not control the user's browser, access private tabs, or submit forms.
+- First executable workflow (P3 branch): on Android or desktop, the user can paste a public HTTP/HTTPS webpage URL. The Vercel API fetches readable HTML/text with redirect, response-size, timeout and public-address checks; Alex extracts text, records the final URL and saves a source-backed brief in the authenticated user's private workspace. This does not independently verify claims, execute JavaScript-heavy pages, bypass logins/paywalls, or perform actions on the site. Shared desktop-browser snapshots remain supported separately.
 - All other capability areas remain planning-only until their own execution workflows and permissions are implemented and tested.
 - End-to-end sign-up, email confirmation and sign-in need a real user-account test.
 - Cross-account isolation needs a two-account integration test; policy definitions and RLS status have been inspected, but that test has not yet been performed.
@@ -86,9 +86,9 @@ Planned interaction levels:
 
 ### Chrome session strategy
 
-Preferred architecture is a user-owned Chrome bridge/extension for desktop Chrome, with narrow host permissions, explicit per-site grants, visible connection state, and revoke controls. Do not request broad all-sites access by default. A hosted browser is a possible fallback only after its price, quotas, data handling and free-tier limits are verified and disclosed. It must not create hidden recurring costs.
+The default mobile workflow is public URL reading. An optional user-owned Chrome bridge/extension remains available for desktop Chrome, with narrow host permissions, explicit per-site grants, visible connection state, and revoke controls. Do not request broad all-sites access by default. A hosted browser is a possible fallback only after its price, quotas, data handling and free-tier limits are verified and disclosed. It must not create hidden recurring costs.
 
-Android-first limitation: Chrome on Android does not support ordinary desktop Chrome extensions. The initial Android experience should support opening links in Chrome, user-guided hand-off, and returning extracted/shared content to Vectra. Full Android browser control requires a separately designed companion mechanism and explicit device permissions; do not promise it through the PWA alone.
+Android-first limitation: Chrome on Android does not support ordinary desktop Chrome extensions. The Android-first experience uses a server-side, read-only public URL reader. Full Android browser control would require a separately designed companion mechanism and explicit device permissions; do not promise it through the PWA alone.
 
 ### Browser acceptance tests
 
