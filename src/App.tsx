@@ -105,7 +105,7 @@ function OAuthConsent(){
 export default function App(){
  if(window.location.pathname==="/oauth/consent") return <OAuthConsent/>;
  const [lang,setLang]=useState<Lang>("en"),[session,setSession]=useState<Session|null>(null),[loading,setLoading]=useState(true);
- const [mode,setMode]=useState<"signup"|"signin">("signup"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[authError,setAuthError]=useState(""),[notice,setNotice]=useState("");
+ const [mode,setMode]=useState<"signup"|"signin">("signin"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[authError,setAuthError]=useState(""),[notice,setNotice]=useState("");
  const [active,setActive]=useState("home"),[setup,setSetup]=useState(false),[goal,setGoal]=useState(""),[savedGoal,setSavedGoal]=useState(""),[draft,setDraft]=useState(""),[tasks,setTasks]=useState<Task[]>([]),[busy,setBusy]=useState(false);
  const [pairCode,setPairCode]=useState("");
  const [pageUrl,setPageUrl]=useState("");
