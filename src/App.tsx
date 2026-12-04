@@ -118,7 +118,7 @@ export default function App(){
   if(!db||!session?.user||!draft.trim())return;
   const brief=draft.trim();
   const urlMatch=brief.match(/https?:\/\/[^\s]+/i);
-  if(urlMatch){await runUrlEvidenceWorkflow(urlMatch[0].replace(/[),.;]+$/g,""));setDraft("");return;}
+  if(urlMatch){await runAlexAgent(brief);return;}
   if(!isBrowserEvidenceRequest(brief)){
    await runAlexAgent(brief);
    return;
