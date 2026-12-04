@@ -52,7 +52,8 @@ Browser Operator is a cross-cutting capability: it can support the other special
 
 - Alex's AI execution/orchestration engine is not connected.
 - External connectors (Gmail, Drive, Dropbox, WhatsApp, etc.) are not connected.\n- Browser Operator is defined in the MCP capability catalogue and objective planner, but a user-owned Chrome session bridge and actual browser-control transport are not yet implemented.\n- A hosted browser service may be metered or incur independent costs; it must not be silently adopted under the free-forever covenant.\n- A normal Android Chrome tab cannot be controlled by a website/PWA as though it were a desktop Chrome extension. Android browser support needs a separate, explicit and permission-conscious design; opening links and user hand-off are distinct from remote control.
-- Capability-specific execution workflows and result generation are not active.
+- First executable workflow (P3 branch): create an evidence brief from pages explicitly shared by the authenticated user. Alex retrieves owner-scoped snapshots, filters by topic, extracts page excerpts with source URLs and capture timestamps, and saves the result and execution status to the user's private workspace. This does not independently verify claims on source pages or perform general internet research.
+- All other capability areas remain planning-only until their own execution workflows and permissions are implemented and tested.
 - End-to-end sign-up, email confirmation and sign-in need a real user-account test.
 - Cross-account isolation needs a two-account integration test; policy definitions and RLS status have been inspected, but that test has not yet been performed.
 - Vercel build success is verified; it is not a substitute for end-to-end functional or security testing.
