@@ -15,7 +15,7 @@ const capabilities = [
   { id: "document_magic", name: "Document Magic", purpose: "Create professional documents and deliverables from approved source material.", actions: ["gather sources", "structure", "produce", "format", "verify output"] },
   { id: "radar_room", name: "Radar Room", purpose: "Monitor selected sources and report material changes without duplicate alerts.", actions: ["define watch", "select sources", "monitor", "deduplicate", "alert with evidence"] },
   { id: "brain_factory", name: "Brain Factory", purpose: "Decompose complex objectives and coordinate the relevant specialist capabilities.", actions: ["understand objective", "select specialists", "sequence work", "track dependencies", "synthesise results"] },
-  { id: "browser_operator", name: "Browser Operator", purpose: "Use an explicitly authorised browser session to navigate websites and interact with pages for the other Vectra capabilities.", actions: ["open and navigate pages", "inspect page content", "click and select controls", "fill forms", "download or upload files", "capture evidence", "request approval before consequential submission"] }
+  { id: "browser_operator", name: "Browser Operator", purpose: "Use an explicitly authorised desktop Chrome session to inspect and share user-selected page content with the Vectra workspace. This prototype does not remotely click, navigate, fill forms or submit actions.", actions: ["inspect the active page", "capture visible page content", "share a user-selected page with the Vectra workspace", "disconnect or revoke the bridge"] }
 ] as const;
 
 const labels: Record<string, string> = {
@@ -49,7 +49,7 @@ function makePlan(objective: string, language: "en" | "es") {
     supporting_capabilities: chosen.slice(1).map(id => ({ id, name: labels[id] })),
     workflow: steps,
     execution_status: "plan_only",
-    browser_policy: language === "es" ? "El navegador es una herramienta transversal: solo usar sesiones y sitios autorizados por el usuario; mostrar acciones; pedir aprobación antes de enviar formularios, publicar, comprar, borrar o cambiar datos." : "Browser is a cross-cutting tool: use only user-authorised sessions and sites; make actions visible; obtain approval before submitting forms, publishing, purchasing, deleting or changing data.",\n    evidence_policy: language === "es" ? "No presentar señales sin verificar como hechos confirmados. Registrar fuente, fecha y nivel de evidencia." : "Never present unverified signals as confirmed facts. Record source, date and evidence level.",
+    browser_policy: language === "es" ? "La conexión actual solo captura y comparte contenido seleccionado; la interacción remota aún no está implementada." : "Browser is a cross-cutting tool: use only user-authorised sessions and sites; make actions visible; obtain approval before submitting forms, publishing, purchasing, deleting or changing data.",\n    evidence_policy: language === "es" ? "No presentar señales sin verificar como hechos confirmados. Registrar fuente, fecha y nivel de evidencia." : "Never present unverified signals as confirmed facts. Record source, date and evidence level.",
     approval_policy: language === "es" ? "Solicitar aprobación antes de enviar mensajes, compartir datos privados o ejecutar acciones externas con consecuencias." : "Request approval before sending messages, sharing private data or taking consequential external actions.",
     limitation: language === "es" ? "Esto es una planificación. No se ha realizado investigación externa ni acciones en cuentas conectadas." : "This is planning only. No external research or actions in connected accounts have been performed."
   };
@@ -75,7 +75,7 @@ function createServer() {
   }));
   registerAppTool(server, "vectra_capability_catalog", {
     title: "Vectra capability catalogue",
-    description: "Returns the nine Vectra specialist capabilities and the work each is designed to perform. Use this to select the appropriate specialists for a user's objective.",
+    description: "Returns the Vectra specialist capabilities and the work each is designed to perform. Use this to select the appropriate specialists for a user's objective.",
     inputSchema: { language: z.enum(["en", "es"]).default("en") },
     _meta: { ui: { resourceUri: "ui://vectra/workspace.html" } }
   }, async ({ language }) => ({
