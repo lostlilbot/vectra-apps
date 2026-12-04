@@ -176,7 +176,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   }
   let userDb: SupabaseClient | null = null;
   const authHeader = req.headers.authorization || "";
-  const bearer = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
+  const bearer = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1];
   if (bearer && process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) {
     const candidate = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${bearer}` } },
@@ -184,6 +184,14 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     });
     const { data: authData, error: authError } = await candidate.auth.getUser(bearer);
     if (!authError && authData.user) userDb = candidate;
+  }
+  if (!userDb) {
+    res.writeHead(401, {
+      "content-type": "application/json",
+      "www-authenticate": 'Bearer resource_metadata="https://vectra-apps.vercel.app/.well-known/oauth-protected-resource"'
+    });
+    res.end(JSON.stringify({ error: "Unauthorized", message: "Authenticate with your own Vectra account to access this MCP server." }));
+    return;
   }
   const server = createServer(userDb);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
