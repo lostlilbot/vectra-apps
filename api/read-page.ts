@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createClient } from "@supabase/supabase-js";
 
 const MAX_BYTES = 2_000_000;
 const MAX_TEXT = 24_000;
@@ -112,6 +113,14 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   const reply = res as ServerResponse & { status: (code: number) => { json: (value: unknown) => void } };
   if (req.method !== "POST") return reply.status(405).json({ error: "Method not allowed." });
   try {
+    const authorization = req.headers.authorization || "";
+    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
+    if (!token || !supabaseUrl || !supabaseKey) return reply.status(401).json({ error: "Sign in to Vectra before reading a page." });
+    const authClient = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: userData, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !userData.user) return reply.status(401).json({ error: "Your Vectra session is invalid or expired. Please sign in again." });
     let body = req.body as { url?: unknown } | undefined;
     if (!body) {
       const chunks: Buffer[] = [];
