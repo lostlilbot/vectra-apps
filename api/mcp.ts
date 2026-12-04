@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const capabilities = [
   { id: "opportunity_hunter", name: "Opportunity Hunter", purpose: "Find, qualify and prioritise procurement demand and commercial opportunities.", actions: ["discover", "verify", "score", "match", "prepare buyer brief"] },
@@ -70,7 +71,7 @@ function render(data){if(!data)return;const d=data.structuredContent||data;docum
 if(bridge?.toolOutput)render(bridge.toolOutput);
 </script></body></html>`;
 
-function createServer() {
+function createServer(userDb: SupabaseClient | null) {
   const server = new McpServer({ name: "vectra-apps", version: "0.2.0" });
   registerAppResource(server, "vectra-workspace", "ui://vectra/workspace.html", {}, async () => ({
     contents: [{ uri: "ui://vectra/workspace.html", mimeType: RESOURCE_MIME_TYPE, text: widgetHtml }]
@@ -113,6 +114,51 @@ function createServer() {
       consent_required_for_private_introductions: true
     }
   }));
+
+  registerAppTool(server, "vectra_list_browser_pages", {
+    title: "List my shared browser pages",
+    description: "Lists recent pages explicitly shared from this user's paired browser. Requires this user's Supabase access token as the MCP HTTP Bearer token. Results are restricted by Supabase Row Level Security to the authenticated user.",
+    inputSchema: {
+      limit: z.number().int().min(1).max(25).default(10),
+      query: z.string().max(200).optional()
+    }
+  }, async ({ limit, query }) => {
+    if (!userDb) return { content: [{ type: "text", text: "Authentication required. Connect this MCP client using your own Vectra account access token; no page data was read." }] };
+    let request = userDb.from("browser_page_snapshots")
+      .select("id,title,url,description,selected_text,page_text,captured_at")
+      .order("captured_at", { ascending: false })
+      .limit(100);
+    const { data, error } = await request;
+    if (error) return { content: [{ type: "text", text: "Could not read your shared browser pages. Check your Vectra connection and permissions." }] };
+    const term = (query || "").trim().toLocaleLowerCase();
+    const filtered = (data || []).filter((page: any) => !term || [page.title, page.url, page.description, page.selected_text, page.page_text].some((v: string | null) => (v || "").toLocaleLowerCase().includes(term)));
+    const pages = filtered.slice(0, limit).map((page: any) => ({
+      id: page.id, title: page.title, url: page.url, description: page.description,
+      captured_at: page.captured_at,
+      excerpt: (page.selected_text || page.description || page.page_text || "").slice(0, 600)
+    }));
+    return {
+      content: [{ type: "text", text: pages.length ? JSON.stringify(pages, null, 2) : "No matching pages were found in your Vectra workspace." }],
+      structuredContent: { pages, count: pages.length, authenticated_user_only: true }
+    };
+  });
+
+  registerAppTool(server, "vectra_get_browser_page", {
+    title: "Read one of my shared browser pages",
+    description: "Retrieves the full text of one page explicitly shared by this user. Requires this user's Supabase access token as the MCP HTTP Bearer token. Supabase Row Level Security enforces ownership; page IDs from other users are not accessible.",
+    inputSchema: { page_id: z.string().uuid() }
+  }, async ({ page_id }) => {
+    if (!userDb) return { content: [{ type: "text", text: "Authentication required. Connect this MCP client using your own Vectra account access token; no page data was read." }] };
+    const { data, error } = await userDb.from("browser_page_snapshots")
+      .select("id,title,url,description,selected_text,page_text,captured_at")
+      .eq("id", page_id).maybeSingle();
+    if (error || !data) return { content: [{ type: "text", text: "That page is unavailable in your Vectra workspace." }] };
+    return {
+      content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+      structuredContent: { ...data, authenticated_user_only: true }
+    };
+  });
+
   return server;
 }
 
@@ -126,7 +172,18 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     res.writeHead(405, { Allow: "GET, POST, DELETE" }).end("Method Not Allowed");
     return;
   }
-  const server = createServer();
+  let userDb: SupabaseClient | null = null;
+  const authHeader = req.headers.authorization || "";
+  const bearer = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (bearer && process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) {
+    const candidate = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${bearer}` } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const { data: authData, error: authError } = await candidate.auth.getUser(bearer);
+    if (!authError && authData.user) userDb = candidate;
+  }
+  const server = createServer(userDb);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   try {
     await server.connect(transport);
