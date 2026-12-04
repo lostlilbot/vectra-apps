@@ -8,7 +8,7 @@ export default function handler(_req: IncomingMessage, res: ServerResponse) {
   res.end(JSON.stringify({
     resource: "https://vectra-apps.vercel.app/api/mcp",
     authorization_servers: ["https://xsastfkohggssiuxixgf.supabase.co/auth/v1"],
-    scopes_supported: ["openid", "email", "profile"],
+    scopes_supported: ["openid", "email", "profile", "offline_access"],
     bearer_methods_supported: ["header"],
     resource_documentation: "https://vectra-apps.vercel.app"
   }));
