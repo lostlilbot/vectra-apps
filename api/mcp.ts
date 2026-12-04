@@ -117,6 +117,7 @@ function createServer(userDb: SupabaseClient | null) {
 
   registerAppTool(server, "vectra_list_browser_pages", {
     title: "List my shared browser pages",
+    _meta: { ui: { resourceUri: "ui://vectra/workspace.html" } },
     description: "Lists recent pages explicitly shared from this user's paired browser. Requires this user's Supabase access token as the MCP HTTP Bearer token. Results are restricted by Supabase Row Level Security to the authenticated user.",
     inputSchema: {
       limit: z.number().int().min(1).max(25).default(10),
@@ -145,6 +146,7 @@ function createServer(userDb: SupabaseClient | null) {
 
   registerAppTool(server, "vectra_get_browser_page", {
     title: "Read one of my shared browser pages",
+    _meta: { ui: { resourceUri: "ui://vectra/workspace.html" } },
     description: "Retrieves the full text of one page explicitly shared by this user. Requires this user's Supabase access token as the MCP HTTP Bearer token. Supabase Row Level Security enforces ownership; page IDs from other users are not accessible.",
     inputSchema: { page_id: z.string().uuid() }
   }, async ({ page_id }) => {
