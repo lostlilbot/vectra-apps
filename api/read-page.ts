@@ -1,5 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 const MAX_BYTES = 2_000_000;
@@ -18,12 +20,12 @@ function isPublicAddress(address: string): boolean {
   if (isIP(value) === 6) {
     // Permit globally routable IPv6 only; reject loopback, link-local,
     // unique-local, unspecified, IPv4-mapped and documentation ranges.
-    return value.startsWith("2") || value.startsWith("3");
+    return (value.startsWith("2") || value.startsWith("3")) && !value.startsWith("2001:db8:");
   }
   return false;
 }
 
-async function validatePublicUrl(input: string): Promise<URL> {
+async function validatePublicUrl(input: string): Promise<{ url: URL; address: string; family: number }> {
   let url: URL;
   try { url = new URL(input); } catch { throw new Error("Enter a valid webpage URL."); }
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Only HTTP and HTTPS URLs are supported.");
@@ -38,7 +40,8 @@ async function validatePublicUrl(input: string): Promise<URL> {
     throw new Error("This address is not a publicly routable website.");
   }
   url.hash = "";
-  return url;
+  const selected = addresses[0];
+  return { url, address: selected.address, family: isIP(selected.address) };
 }
 
 function decodeEntities(value: string): string {
@@ -61,43 +64,45 @@ function extractText(html: string): { title: string; text: string } {
   return { title, text };
 }
 
+async function requestPinned(url: URL, address: string, family: number): Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; body: Buffer }> {
+  const transport = url.protocol === "https:" ? httpsRequest : httpRequest;
+  return new Promise((resolve, reject) => {
+    const options = {
+      protocol: url.protocol, hostname: url.hostname, port: url.port || undefined,
+      path: url.pathname + url.search, method: "GET",
+      headers: { "User-Agent": "VectraApps-PageReader/1.0 (+https://vectra-apps.vercel.app)", "Accept": "text/html,application/xhtml+xml,text/plain;q=0.8" },
+      timeout: 12_000,
+      lookup: ((_hostname: string, _options: unknown, callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => callback(null, address, family)) as never
+    };
+    const request = transport(options, (response) => {
+      const chunks: Buffer[] = []; let total = 0;
+      response.on("data", (chunk: Buffer | string) => {
+        const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk); total += part.length;
+        if (total > MAX_BYTES) { request.destroy(new Error("The page is larger than the 2 MB reading limit.")); return; }
+        chunks.push(part);
+      });
+      response.on("end", () => resolve({ status: response.statusCode || 0, headers: response.headers, body: Buffer.concat(chunks) }));
+      response.on("error", reject);
+    });
+    request.on("timeout", () => request.destroy(new Error("The website took too long to respond.")));
+    request.on("error", reject); request.end();
+  });
+}
+
 async function readPublicPage(start: URL): Promise<{ url: string; title: string; text: string }> {
   let current = start;
   for (let redirects = 0; redirects <= 4; redirects++) {
-    current = await validatePublicUrl(current.toString());
-    const response = await fetch(current, {
-      method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(12_000),
-      headers: { "User-Agent": "VectraApps-PageReader/1.0 (+https://vectra-apps.vercel.app)", "Accept": "text/html,application/xhtml+xml,text/plain;q=0.8" }
-    });
+    const checked = await validatePublicUrl(current.toString()); current = checked.url;
+    const response = await requestPinned(current, checked.address, checked.family);
     if ([301,302,303,307,308].includes(response.status)) {
-      const location = response.headers.get("location");
+      const location = response.headers.location;
       if (!location || redirects === 4) throw new Error("The page redirected too many times.");
-      current = new URL(location, current);
-      continue;
+      current = new URL(location, current); continue;
     }
-    if (!response.ok) throw new Error("The website returned HTTP " + response.status + ".");
-    const type = response.headers.get("content-type") || "";
-    if (!/(text\/html|application\/xhtml\+xml|text\/plain)/i.test(type)) {
-      throw new Error("This link does not return a readable HTML or text page.");
-    }
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("The website returned an empty response.");
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_BYTES) { await reader.cancel(); throw new Error("The page is larger than the 2 MB reading limit."); }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    const html = new TextDecoder("utf-8").decode(bytes);
-    const extracted = extractText(html);
+    if (response.status < 200 || response.status >= 300) throw new Error("The website returned HTTP " + response.status + ".");
+    const type = String(response.headers["content-type"] || "");
+    if (!/(text\/html|application\/xhtml\+xml|text\/plain)/i.test(type)) throw new Error("This link does not return a readable HTML or text page.");
+    const extracted = extractText(response.body.toString("utf8"));
     return { url: current.toString(), ...extracted };
   }
   throw new Error("Could not reach the requested page.");
@@ -116,7 +121,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     if (typeof body?.url !== "string" || body.url.length > 2048) {
       return reply.status(400).json({ error: "A webpage URL is required (maximum 2,048 characters)." });
     }
-    const start = await validatePublicUrl(body.url);
+    const start = (await validatePublicUrl(body.url)).url;
     const page = await readPublicPage(start);
     if (!page.text.trim()) return reply.status(422).json({ error: "The page did not contain readable text." });
     return reply.status(200).json(page);
