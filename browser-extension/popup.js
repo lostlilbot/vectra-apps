@@ -30,7 +30,14 @@ $("inspect").addEventListener("click", async () => {
     const [result] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: () => ({
-        title: document.title || "", url: location.href,
+        title: document.title || "", url: (() => {
+          const safe = new URL(location.href);
+          safe.hash = "";
+          for (const key of [...safe.searchParams.keys()]) {
+            if (/(token|auth|code|key|secret|session|password|signature|sig|jwt|credential)/i.test(key)) safe.searchParams.delete(key);
+          }
+          return safe.toString();
+        })(),
         description: document.querySelector('meta[name="description"]')?.content || "",
         selection: String(window.getSelection() || "").slice(0, 5000),
         text: (document.body?.innerText || "").slice(0, 12000),
