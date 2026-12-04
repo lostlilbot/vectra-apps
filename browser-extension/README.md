@@ -18,6 +18,7 @@ A user-controlled Chrome Manifest V3 extension that pairs with a signed-in Vectr
 - Pairing codes are single-use and expire after five minutes.
 - No remote navigation, clicking, form filling, submission, purchasing or publishing.
 - No cookie, password or credential access.
+- URL fragments are removed and query parameters with names suggesting tokens, authentication codes, keys, secrets, sessions, passwords, signatures or credentials are stripped before sharing.
 - Uses the activeTab permission; no broad host permissions.
 - Shared page snapshots are stored in the user's Vectra workspace. They are not yet automatically supplied to ChatGPT-hosted Alex or the MCP server.
 
