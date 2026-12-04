@@ -49,7 +49,8 @@ function makePlan(objective: string, language: "en" | "es") {
     supporting_capabilities: chosen.slice(1).map(id => ({ id, name: labels[id] })),
     workflow: steps,
     execution_status: "plan_only",
-    browser_policy: language === "es" ? "La conexión actual solo captura y comparte contenido seleccionado; la interacción remota aún no está implementada." : "Browser is a cross-cutting tool: use only user-authorised sessions and sites; make actions visible; obtain approval before submitting forms, publishing, purchasing, deleting or changing data.",\n    evidence_policy: language === "es" ? "No presentar señales sin verificar como hechos confirmados. Registrar fuente, fecha y nivel de evidencia." : "Never present unverified signals as confirmed facts. Record source, date and evidence level.",
+    browser_policy: language === "es" ? "La conexión actual solo captura y comparte contenido seleccionado; la interacción remota aún no está implementada." : "Browser is a cross-cutting tool: use only user-authorised sessions and sites; make actions visible; obtain approval before submitting forms, publishing, purchasing, deleting or changing data.",
+    evidence_policy: language === "es" ? "No presentar señales sin verificar como hechos confirmados. Registrar fuente, fecha y nivel de evidencia." : "Never present unverified signals as confirmed facts. Record source, date and evidence level.",
     approval_policy: language === "es" ? "Solicitar aprobación antes de enviar mensajes, compartir datos privados o ejecutar acciones externas con consecuencias." : "Request approval before sending messages, sharing private data or taking consequential external actions.",
     limitation: language === "es" ? "Esto es una planificación. No se ha realizado investigación externa ni acciones en cuentas conectadas." : "This is planning only. No external research or actions in connected accounts have been performed."
   };
