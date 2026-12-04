@@ -34,7 +34,8 @@ function makePlan(objective: string, language: "en" | "es") {
     { id: "matchmaker", terms: ["supplier", "buyer", "partner", "proveedor", "socio", "comprador", "match"] },
     { id: "word_wizard", terms: ["write", "letter", "proposal", "redact", "carta", "propuesta", "escribir"] },
     { id: "document_magic", terms: ["document", "report", "spreadsheet", "pdf", "documento", "informe", "archivo"] },
-    { id: "radar_room", terms: ["monitor", "watch", "alert", "track", "vigilar", "monitorear", "alerta"] }
+    { id: "radar_room", terms: ["monitor", "watch", "alert", "track", "vigilar", "monitorear", "alerta"] },
+    { id: "browser_operator", terms: ["browser", "webpage", "website", "chrome", "web page", "navegador", "página web", "sitio web"] }
   ];
   const selected = ranked.filter(item => item.terms.some(term => lower.includes(term))).map(item => item.id);
   const chosen = selected.length ? [...new Set(selected)] : ["brain_factory"];
