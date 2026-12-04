@@ -58,7 +58,14 @@ The implementation must address authentication, authorisation, tenant isolation,
 
 Security claims require implementation and verification.
 
-## Development Status
+## Current V001 Status
+
+- The bilingual interface and nine capability areas are deployed.
+- The Personal Working Environment currently saves language and priority locally in the current browser only.
+- Local preferences are not account-synchronised, encrypted cloud records, or available on another device.
+- Task submission is a local capture only; Alex's execution engine is not connected.
+- Authentication, isolated multi-user persistence, and authorised connectors are not yet enabled.
+- The Vercel deployment remains protected by team SSO while the product is under construction.
 
 Vectra Apps V001 is under active development.
 
