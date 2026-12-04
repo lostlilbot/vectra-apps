@@ -22,7 +22,87 @@ const copy = {
  en:{home:"Home",workspace:"Your workspace",greeting:"Good to have you here.",intro:"What would you like to accomplish today?",areas:"Work areas",ask:"Tell Alex what you want to get done…",create:"Ask Alex",ready:"Foundation ready",status:"V001 foundation · In development",free:"Free forever",recent:"Your work",empty:"Your workspace starts here",emptyText:"Your saved tasks and their progress will appear here.",personalise:"Personalise your workspace",personaliseText:"A little context can help Alex work more effectively.",language:"Language",goal:"What matters most right now?",goalHint:"A goal, project or problem you want to work on",save:"Save preferences",skip:"Not now",back:"Back to home",privacy:"Your accounts and connections remain yours. Connect them only when you choose.",area:"Capability area",email:"Email address",password:"Password",name:"Your name",signin:"Sign in",signup:"Create account",signout:"Sign out",authTitle:"Your private Vectra workspace",authText:"Create an account or sign in to save your work securely.",switchAuth:"Already have an account? Sign in",switchSignup:"Create an account",authSent:"Check your email to confirm your account, then sign in.",loading:"Loading your workspace…",taskSaved:"Task saved to your workspace.",taskError:"Could not save the task. Please try again.",goalSaved:"Preferences saved.",noConfig:"App connection is being configured.",saved:"Saved",noTasks:"No saved tasks yet."},
  es:{home:"Inicio",workspace:"Tu espacio de trabajo",greeting:"Qué bueno tenerte aquí.",intro:"¿Qué te gustaría lograr hoy?",areas:"Áreas de trabajo",ask:"Cuéntale a Alex qué quieres conseguir…",create:"Preguntar a Alex",ready:"Base lista",status:"Base V001 · En desarrollo",free:"Gratis para siempre",recent:"Tu trabajo",empty:"Tu espacio comienza aquí",emptyText:"Tus tareas guardadas y su progreso aparecerán aquí.",personalise:"Personaliza tu espacio",personaliseText:"Un poco de contexto puede ayudar a Alex a trabajar mejor.",language:"Idioma",goal:"¿Qué es lo más importante ahora?",goalHint:"Una meta, proyecto o problema en el que quieras trabajar",save:"Guardar preferencias",skip:"Ahora no",back:"Volver al inicio",privacy:"Tus cuentas y conexiones siguen siendo tuyas. Conéctalas solo cuando tú lo decidas.",area:"Área de capacidad",email:"Correo electrónico",password:"Contraseña",name:"Tu nombre",signin:"Iniciar sesión",signup:"Crear cuenta",signout:"Cerrar sesión",authTitle:"Tu espacio privado de Vectra",authText:"Crea una cuenta o inicia sesión para guardar tu trabajo de forma segura.",switchAuth:"¿Ya tienes cuenta? Inicia sesión",switchSignup:"Crear una cuenta",authSent:"Revisa tu correo para confirmar la cuenta y luego inicia sesión.",loading:"Cargando tu espacio…",taskSaved:"Tarea guardada en tu espacio.",taskError:"No se pudo guardar la tarea. Inténtalo de nuevo.",goalSaved:"Preferencias guardadas.",noConfig:"Se está configurando la conexión de la aplicación.",saved:"Guardada",noTasks:"Aún no hay tareas guardadas."}
 };
+
+function OAuthConsent(){
+ const [busy,setBusy]=useState(true);
+ const [session,setSession]=useState<Session|null>(null);
+ const [details,setDetails]=useState<any>(null);
+ const [email,setEmail]=useState("");
+ const [password,setPassword]=useState("");
+ const [error,setError]=useState("");
+ const [done,setDone]=useState(false);
+ const authorizationId=new URLSearchParams(window.location.search).get("authorization_id")||"";
+ useEffect(()=>{
+  if(!db){setError("Vectra authentication is not configured.");setBusy(false);return;}
+  let live=true;
+  (async()=>{
+   const {data:{session:current}}=await db.auth.getSession();
+   if(!live)return;
+   setSession(current);
+   if(current&&authorizationId){
+    const {data,error:detailError}=await db.auth.oauth.getAuthorizationDetails(authorizationId);
+    if(!live)return;
+    if(detailError) setError(detailError.message);
+    else if(data&&!("authorization_id" in data)){window.location.assign(data.redirect_url);return;}
+    else setDetails(data);
+   } else if(!authorizationId) setError("Missing authorization request. Please restart the connection from ChatGPT.");
+   setBusy(false);
+  })();
+  return()=>{live=false;};
+ },[authorizationId]);
+ async function signIn(e:React.FormEvent){
+  e.preventDefault();if(!db)return;setBusy(true);setError("");
+  const {data,error}=await db.auth.signInWithPassword({email:email.trim(),password});
+  if(error){setError(error.message);setBusy(false);return;}
+  setSession(data.session);
+  const {data:detail,error:detailError}=await db.auth.oauth.getAuthorizationDetails(authorizationId);
+  if(detailError){setError(detailError.message);setBusy(false);return;}
+  if(detail&&!("authorization_id" in detail)){window.location.assign(detail.redirect_url);return;}
+  setDetails(detail);setBusy(false);
+ }
+ async function decide(approve:boolean){
+  if(!db||!authorizationId)return;setBusy(true);setError("");
+  const result=approve?await db.auth.oauth.approveAuthorization(authorizationId):await db.auth.oauth.denyAuthorization(authorizationId);
+  if(result.error){setError(result.error.message);setBusy(false);return;}
+  const redirect=(result.data as any)?.redirect_url;
+  if(redirect){window.location.assign(redirect);return;}
+  setDone(true);setBusy(false);
+ }
+ const scopes=Array.isArray(details?.scopes)?details.scopes:(typeof details?.scope==="string"?details.scope.split(" "):[]);
+ return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,background:"#14283F",fontFamily:"Inter,system-ui,sans-serif",color:"#14283F"}}>
+  <section style={{width:"min(100%,520px)",background:"#F8F7F3",borderRadius:22,padding:28,boxShadow:"0 24px 70px #07152266"}}>
+   <div style={{fontSize:12,letterSpacing:3,color:"#176B75",fontWeight:800}}>VECTRA · ACCOUNT AUTHORISATION</div>
+   <h1 style={{fontSize:27,margin:"12px 0 8px"}}>Connect your Vectra account</h1>
+   <p style={{lineHeight:1.6,color:"#52616d"}}>Review what the requesting application is asking to access. You decide whether to approve it.</p>
+   {busy&&!details?<p>Loading authorisation request…</p>:null}
+   {!session&&!busy?<form onSubmit={signIn} style={{display:"grid",gap:12}}>
+    <p>Sign in to your own Vectra account to review this request.</p>
+    <label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} style={{display:"block",width:"100%",padding:12,marginTop:5}}/></label>
+    <label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} style={{display:"block",width:"100%",padding:12,marginTop:5}}/></label>
+    <button disabled={busy} style={{padding:13,background:"#176B75",color:"white",border:0,borderRadius:10,fontWeight:700}}>Sign in and review</button>
+   </form>:null}
+   {session&&details&&!done?<div style={{marginTop:18}}>
+    <div style={{padding:16,background:"#E9EEF1",borderRadius:12}}>
+     <b>{details.client_name||details.client?.name||"External application"}</b>
+     <p style={{margin:"7px 0",fontSize:13,color:"#52616d"}}>Redirect address: {details.redirect_uri||details.redirectUri||"Provided by the OAuth client"}</p>
+     <b style={{fontSize:13}}>Requested information</b>
+     <ul>{(scopes.length?scopes:["Basic account access"]).map((scope:string)=><li key={scope}>{scope}</li>)}</ul>
+    </div>
+    <p style={{fontSize:13,lineHeight:1.5,color:"#52616d"}}>Approval allows this application to access Vectra data under your account permissions. You can revoke its access later in your account's authorised-app settings.</p>
+    <div style={{display:"flex",gap:10,marginTop:18}}>
+     <button disabled={busy} onClick={()=>decide(false)} style={{flex:1,padding:13,border:"1px solid #b8c2c8",borderRadius:10,background:"transparent"}}>Deny</button>
+     <button disabled={busy} onClick={()=>decide(true)} style={{flex:1,padding:13,border:0,borderRadius:10,background:"#176B75",color:"white",fontWeight:700}}>Approve access</button>
+    </div>
+   </div>:null}
+   {done?<p>Your decision was recorded. You may close this page.</p>:null}
+   {error?<p role="alert" style={{color:"#a33232",marginTop:16}}>{error}</p>:null}
+   <p style={{fontSize:12,color:"#71808b",marginTop:24}}>Vectra never shares your account with its founder or other users.</p>
+  </section>
+ </main>;
+}
+
 export default function App(){
+ if(window.location.pathname==="/oauth/consent") return <OAuthConsent/>;
  const [lang,setLang]=useState<Lang>("en"),[session,setSession]=useState<Session|null>(null),[loading,setLoading]=useState(true);
  const [mode,setMode]=useState<"signup"|"signin">("signup"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[authError,setAuthError]=useState(""),[notice,setNotice]=useState("");
  const [active,setActive]=useState("home"),[setup,setSetup]=useState(false),[goal,setGoal]=useState(""),[savedGoal,setSavedGoal]=useState(""),[draft,setDraft]=useState(""),[tasks,setTasks]=useState<Task[]>([]),[busy,setBusy]=useState(false);
