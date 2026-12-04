@@ -8,5 +8,13 @@
       "source": "/oauth/consent",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/alex.ts": {
+      "maxDuration": 60
+    },
+    "api/read-page.ts": {
+      "maxDuration": 20
+    }
+  }
 }
