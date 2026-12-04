@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
-import { prepareAlexPlan } from "./alex";
 import { buildBrowserEvidenceBrief, isBrowserEvidenceRequest } from "./workflows/browserEvidence";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -121,15 +120,37 @@ export default function App(){
   const urlMatch=brief.match(/https?:\/\/[^\s]+/i);
   if(urlMatch){await runUrlEvidenceWorkflow(urlMatch[0].replace(/[),.;]+$/g,""));setDraft("");return;}
   if(!isBrowserEvidenceRequest(brief)){
-   setBusy(true);setNotice("");
-   const {data:m}=await db.from("workspace_members").select("workspace_id").eq("user_id",session.user.id).limit(1).single();
-   if(!m){setBusy(false);setNotice(t.taskError);return;}
-   const capability=active==="home"?"brain":active,title=brief.split("\n")[0].slice(0,120)||"New task",plan=prepareAlexPlan(brief,capability,lang);
-   const {data,error}=await db.from("tasks").insert({owner_id:session.user.id,workspace_id:m.workspace_id,capability,title,brief,status:"draft",plan}).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
-   setBusy(false);if(error||!data){setNotice(t.taskError);return;}
-   setTasks(x=>[data as Task,...x]);setDraft("");setNotice(lang==="en"?"Alex prepared a plan. This task has not been executed yet.":"Alex preparó un plan. Esta tarea aún no se ha ejecutado.");return;
+   await runAlexAgent(brief);
+   return;
   }
   await runBrowserEvidenceWorkflow(brief);
+ }
+ async function runAlexAgent(message:string){
+  if(!db||!session?.user)return;
+  setBusy(true);setNotice("");
+  const {data:m,error:memberError}=await db.from("workspace_members").select("workspace_id").eq("user_id",session.user.id).limit(1).single();
+  if(memberError||!m){setBusy(false);setNotice(t.taskError);return;}
+  const capability=active==="home"?"brain":active;
+  const title=message.split("\n")[0].slice(0,120)||"Alex task";
+  const {data:created,error:createError}=await db.from("tasks").insert({owner_id:session.user.id,workspace_id:m.workspace_id,capability,title,brief:message,status:"in_progress",plan:{title:lang==="es"?"Alex está trabajando":"Alex is working",steps:[],execution_status:"running"}}).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
+  if(createError||!created){setBusy(false);setNotice(t.taskError);return;}
+  setTasks(x=>[created as Task,...x]);
+  try{
+   const response=await fetch("/api/alex",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({message,language:lang,capability})});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload?.error||"Alex could not complete this task.");
+   const result=String(payload.answer||"").trim();
+   if(!result)throw new Error("Alex returned an empty answer.");
+   const plan={title:lang==="es"?"Ejecución de Alex":"Alex execution",steps:Array.isArray(payload.actions)?payload.actions:[],execution_status:"completed",source_count:Array.isArray(payload.sources)?payload.sources.length:0,evidence:Array.isArray(payload.sources)?payload.sources:[]};
+   const {data:updated,error:updateError}=await db.from("tasks").update({status:"completed",result_summary:result,completed_at:new Date().toISOString(),plan}).eq("id",created.id).eq("owner_id",session.user.id).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
+   if(updateError||!updated)throw new Error(updateError?.message||"Alex's result could not be saved.");
+   setTasks(x=>x.map(task=>task.id===created.id?updated as Task:task));setDraft("");setNotice(lang==="es"?"Alex terminó la tarea y guardó el resultado.":"Alex completed the task and saved the result.");
+  }catch(error){
+   const message=error instanceof Error?error.message:"Alex execution failed.";
+   await db.from("tasks").update({status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:lang==="es"?"Ejecución fallida":"Execution failed",steps:[],execution_status:"failed"}}).eq("id",created.id).eq("owner_id",session.user.id);
+   setTasks(x=>x.map(task=>task.id===created.id?{...task,status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:"Execution failed",steps:[],execution_status:"failed"}}:task));
+   setNotice(message);
+  }finally{setBusy(false);}
  }
  async function runUrlEvidenceWorkflow(rawUrl:string){
   if(!db||!session?.user)return;
