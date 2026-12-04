@@ -14,11 +14,12 @@ const capabilities = [
   { id: "word_wizard", name: "Word Wizard", purpose: "Create persuasive, accurate writing for specific audiences.", actions: ["clarify audience", "organise facts", "draft", "edit", "quality-check"] },
   { id: "document_magic", name: "Document Magic", purpose: "Create professional documents and deliverables from approved source material.", actions: ["gather sources", "structure", "produce", "format", "verify output"] },
   { id: "radar_room", name: "Radar Room", purpose: "Monitor selected sources and report material changes without duplicate alerts.", actions: ["define watch", "select sources", "monitor", "deduplicate", "alert with evidence"] },
-  { id: "brain_factory", name: "Brain Factory", purpose: "Decompose complex objectives and coordinate the relevant specialist capabilities.", actions: ["understand objective", "select specialists", "sequence work", "track dependencies", "synthesise results"] }
+  { id: "brain_factory", name: "Brain Factory", purpose: "Decompose complex objectives and coordinate the relevant specialist capabilities.", actions: ["understand objective", "select specialists", "sequence work", "track dependencies", "synthesise results"] },
+  { id: "browser_operator", name: "Browser Operator", purpose: "Use an explicitly authorised browser session to navigate websites and interact with pages for the other Vectra capabilities.", actions: ["open and navigate pages", "inspect page content", "click and select controls", "fill forms", "download or upload files", "capture evidence", "request approval before consequential submission"] }
 ] as const;
 
 const labels: Record<string, string> = {
-  opportunity_hunter: "Opportunity Hunter", mail_monster: "Mail Monster", marketing_magic: "Marketing Magic",
+  opportunity_hunter: "Opportunity Hunter", mail_monster: "Mail Monster", marketing_magic: "Marketing Magic", browser_operator: "Browser Operator",
   data_detective: "Data Detective", matchmaker: "Matchmaker", word_wizard: "Word Wizard",
   document_magic: "Document Magic", radar_room: "Radar Room", brain_factory: "Brain Factory"
 };
@@ -48,7 +49,7 @@ function makePlan(objective: string, language: "en" | "es") {
     supporting_capabilities: chosen.slice(1).map(id => ({ id, name: labels[id] })),
     workflow: steps,
     execution_status: "plan_only",
-    evidence_policy: language === "es" ? "No presentar señales sin verificar como hechos confirmados. Registrar fuente, fecha y nivel de evidencia." : "Never present unverified signals as confirmed facts. Record source, date and evidence level.",
+    browser_policy: language === "es" ? "El navegador es una herramienta transversal: solo usar sesiones y sitios autorizados por el usuario; mostrar acciones; pedir aprobación antes de enviar formularios, publicar, comprar, borrar o cambiar datos." : "Browser is a cross-cutting tool: use only user-authorised sessions and sites; make actions visible; obtain approval before submitting forms, publishing, purchasing, deleting or changing data.",\n    evidence_policy: language === "es" ? "No presentar señales sin verificar como hechos confirmados. Registrar fuente, fecha y nivel de evidencia." : "Never present unverified signals as confirmed facts. Record source, date and evidence level.",
     approval_policy: language === "es" ? "Solicitar aprobación antes de enviar mensajes, compartir datos privados o ejecutar acciones externas con consecuencias." : "Request approval before sending messages, sharing private data or taking consequential external actions.",
     limitation: language === "es" ? "Esto es una planificación. No se ha realizado investigación externa ni acciones en cuentas conectadas." : "This is planning only. No external research or actions in connected accounts have been performed."
   };
