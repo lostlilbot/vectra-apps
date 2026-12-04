@@ -90,7 +90,7 @@ async function requestPinned(url: URL, address: string, family: number): Promise
   });
 }
 
-async function readPublicPage(start: URL): Promise<{ url: string; title: string; text: string }> {
+export async function readPublicPage(start: URL): Promise<{ url: string; title: string; text: string }> {
   let current = start;
   for (let redirects = 0; redirects <= 4; redirects++) {
     const checked = await validatePublicUrl(current.toString()); current = checked.url;
