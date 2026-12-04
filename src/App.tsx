@@ -143,7 +143,7 @@ export default function App(){
   const {data:created,error:createError}=await db.from("tasks").insert({owner_id:session.user.id,workspace_id:m.workspace_id,capability:"data",title:parsed.hostname+" — page evidence",brief,status:"in_progress",plan:{title:lang==="es"?"Lectura de página web":"Web page reading",steps:lang==="es"?["Obtener la página pública solicitada.","Extraer el texto visible y conservar la URL de origen.","Guardar el resultado en el espacio privado."]:["Fetch the requested public webpage.","Extract readable text and preserve the source URL.","Save the result in the private workspace."],note:lang==="es"?"Solo lectura de páginas públicas; no se envían formularios ni se realizan acciones en el sitio.":"Public-page reading only; no forms are submitted and no actions are taken on the site."}}).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
   if(createError||!created){setBusy(false);setNotice(t.taskError);return;}
   try{
-   const response=await fetch("/api/read-page",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:parsed.toString()})});
+   const response=await fetch("/api/read-page",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({url:parsed.toString()})});
    const payload=await response.json();
    if(!response.ok)throw new Error(payload?.error||"Page could not be read.");
    const content=String(payload.text||"").slice(0,18000);
