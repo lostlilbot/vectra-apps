@@ -14,7 +14,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
  if(req.method!=="POST")return reply.status(405).json({error:"Method not allowed."});
  try{
   const authorization=req.headers.authorization||"";
-  const token=authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token=authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const supabaseUrl=process.env.VITE_SUPABASE_URL, supabaseKey=process.env.VITE_SUPABASE_ANON_KEY;
   if(!token||!supabaseUrl||!supabaseKey)return reply.status(401).json({error:"Sign in to Vectra before asking Alex."});
   const authClient=createClient(supabaseUrl,supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -35,7 +35,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   const tools=[{type:"function",function:{name:"read_public_page",description:"Fetch and extract readable text from one public HTTP or HTTPS webpage. Use this whenever the user asks you to open, inspect, or read a URL.",parameters:{type:"object",properties:{url:{type:"string",description:"The full public webpage URL"}} ,required:["url"],additionalProperties:false}}}];
   const actions:string[]=[],sources:Array<{title:string;url:string;excerpt:string}>=[];
   for(let round=0;round<=MAX_TOOL_ROUNDS;round++){
-   const requestBody:any={model:MODEL,messages,tools,tool_choice:round===0&&/https?:\\/\\//i.test(body.message)?"required":"auto",max_tokens:1400,temperature:0.2};
+   const requestBody:any={model:MODEL,messages,tools,tool_choice:round===0&&/https?:\/\//i.test(body.message)?"required":"auto",max_tokens:1400,temperature:0.2};
    if(requestBody.tool_choice==="required")requestBody.tool_choice={type:"function",function:{name:"read_public_page"}};
    const gateway=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+oidcToken,"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(55000)});
    const raw=await gateway.text();
