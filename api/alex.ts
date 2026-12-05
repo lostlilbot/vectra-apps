@@ -12,7 +12,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
  if (req.method !== "POST") return reply.status(405).json({error:"Method not allowed."});
  try {
   const authorization = req.headers.authorization || "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
   if (!token || !supabaseUrl || !supabaseKey) return reply.status(401).json({error:"Sign in to Vectra before asking Alex."});
