@@ -30,7 +30,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   const language = body.language === "es" ? "Spanish" : "English";
   const capability = typeof body.capability === "string" ? body.capability : "brain";
   let sourceContext = "";
-  const urlMatch = body.message.match(/https?:\\/\\/[^\\s]+/i);
+  const urlMatch = body.message.match(/https?:\/\/[^\s]+/i);
   const sources:Array<{title:string;url:string;excerpt:string}> = [];
   const actions:string[] = [];
   if (urlMatch) {
