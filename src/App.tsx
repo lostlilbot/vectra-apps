@@ -147,8 +147,8 @@ export default function App(){
    setTasks(x=>x.map(task=>task.id===created.id?updated as Task:task));setDraft("");setNotice(lang==="es"?"Alex terminó la tarea y guardó el resultado.":"Alex completed the task and saved the result.");
   }catch(error){
    const message=error instanceof Error?error.message:"Alex execution failed.";
-   await db.from("tasks").update({status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:lang==="es"?"Ejecución fallida":"Execution failed",steps:[],execution_status:"failed"}}).eq("id",created.id).eq("owner_id",session.user.id);
-   setTasks(x=>x.map(task=>task.id===created.id?{...task,status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:"Execution failed",steps:[],execution_status:"failed"}}:task));
+   await db.from("tasks").update({status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:lang==="es"?"Ejecución fallida":"Execution failed",steps:[],note:lang==="es"?"La ejecución falló.":"Execution failed.",execution_status:"failed"}}).eq("id",created.id).eq("owner_id",session.user.id);
+   setTasks(x=>x.map(task=>task.id===created.id?{...task,status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:"Execution failed",steps:[],note:"Execution failed.",execution_status:"failed"}}:task));
    setNotice(message);
   }finally{setBusy(false);}
  }
