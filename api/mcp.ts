@@ -198,7 +198,7 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   }
   let userDb: SupabaseClient | null = null;
   const authHeader = req.headers.authorization || "";
-  const bearer = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const bearer = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
   if (bearer && process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) {
     const candidate = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${bearer}` } },
