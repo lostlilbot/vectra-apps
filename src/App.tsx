@@ -132,25 +132,16 @@ export default function App(){
   if(memberError||!m){setBusy(false);setNotice(t.taskError);return;}
   const capability=active==="home"?"brain":active;
   const title=message.split("\n")[0].slice(0,120)||"Alex task";
-  const {data:created,error:createError}=await db.from("tasks").insert({owner_id:session.user.id,workspace_id:m.workspace_id,capability,title,brief:message,status:"in_progress",plan:{title:lang==="es"?"Alex está trabajando":"Alex is working",steps:[],execution_status:"running"}}).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
+  const handoff=lang==="es"
+   ?"Quiero que actúes como Alex para Vectra Apps. Ayúdame con esta solicitud. Responde en español, sé claro sobre lo que puedes y no puedes hacer, y no afirmes que has ejecutado acciones que no hayas realizado.\n\nÁrea: "+capability+"\n\nSolicitud:\n"+message
+   :"Act as Alex for Vectra Apps. Help me with this request. Be clear about what you can and cannot do, and never claim to have executed actions you have not performed.\n\nCapability area: "+capability+"\n\nRequest:\n"+message;
+  const {data:created,error:createError}=await db.from("tasks").insert({owner_id:session.user.id,workspace_id:m.workspace_id,capability,title,brief:message,status:"waiting",result_summary:lang==="es"?"Solicitud preparada. Continúa en ChatGPT para recibir la respuesta de Alex.":"Request prepared. Continue in ChatGPT to receive Alex's response.",completed_at:null,plan:{title:lang==="es"?"Continuar en ChatGPT":"Continue in ChatGPT",steps:lang==="es"?["La solicitud se guardó en tu espacio privado.","ChatGPT abrirá esta solicitud para que Alex pueda responder.","La respuesta aparecerá en ChatGPT; no se simula una respuesta dentro de Vectra."]:["Your request was saved to your private workspace.","ChatGPT will open this request so Alex can respond.","The reply appears in ChatGPT; Vectra does not simulate an in-app AI response."],execution_status:"handoff",note:lang==="es"?"La aplicación Vectra no puede invocar directamente el modelo privado de ChatGPT.":"The Vectra app cannot directly invoke ChatGPT's private model."}}).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
   if(createError||!created){setBusy(false);setNotice(t.taskError);return;}
   setTasks(x=>[created as Task,...x]);
-  try{
-   const response=await fetch("/api/alex",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({message,language:lang,capability})});
-   const payload=await response.json();
-   if(!response.ok)throw new Error(payload?.error||"Alex could not complete this task.");
-   const result=String(payload.answer||"").trim();
-   if(!result)throw new Error("Alex returned an empty answer.");
-   const plan={title:lang==="es"?"Ejecución de Alex":"Alex execution",steps:Array.isArray(payload.actions)?payload.actions:[],execution_status:"completed",source_count:Array.isArray(payload.sources)?payload.sources.length:0,evidence:Array.isArray(payload.sources)?payload.sources:[]};
-   const {data:updated,error:updateError}=await db.from("tasks").update({status:"completed",result_summary:result,completed_at:new Date().toISOString(),plan}).eq("id",created.id).eq("owner_id",session.user.id).select("id,title,brief,status,capability,created_at,result_summary,completed_at,plan").single();
-   if(updateError||!updated)throw new Error(updateError?.message||"Alex's result could not be saved.");
-   setTasks(x=>x.map(task=>task.id===created.id?updated as Task:task));setDraft("");setNotice(lang==="es"?"Alex terminó la tarea y guardó el resultado.":"Alex completed the task and saved the result.");
-  }catch(error){
-   const message=error instanceof Error?error.message:"Alex execution failed.";
-   await db.from("tasks").update({status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:lang==="es"?"Ejecución fallida":"Execution failed",steps:[],note:lang==="es"?"La ejecución falló.":"Execution failed.",execution_status:"failed"}}).eq("id",created.id).eq("owner_id",session.user.id);
-   setTasks(x=>x.map(task=>task.id===created.id?{...task,status:"failed",result_summary:message,completed_at:new Date().toISOString(),plan:{title:"Execution failed",steps:[],note:"Execution failed.",execution_status:"failed"}}:task));
-   setNotice(message);
-  }finally{setBusy(false);}
+  setDraft("");
+  setBusy(false);
+  setNotice(lang==="es"?"Solicitud guardada. Abriendo ChatGPT para que Alex responda…":"Request saved. Opening ChatGPT so Alex can reply…");
+  window.location.assign("https://chatgpt.com/?q="+encodeURIComponent(handoff));
  }
  async function runUrlEvidenceWorkflow(rawUrl:string){
   if(!db||!session?.user)return;
