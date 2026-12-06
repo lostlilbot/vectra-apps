@@ -72,7 +72,8 @@ function createServer() {
   registerAppTool(server, "vectra_connection_status", {
     title: "Vectra connection status",
     description: "Checks the Vectra MCP service and reports which functions are actually available. Use this before attempting Vectra work.",
-    inputSchema: {}
+    inputSchema: {},
+    _meta: { ui: { resourceUri: "ui://vectra/workspace.html" } }
   }, async () => ({
     content: [{ type: "text", text: "Vectra MCP is connected. Public catalogue, planning and operating-principles tools are available. Private workspace access and execution workflows are not yet enabled." }],
     structuredContent: {
